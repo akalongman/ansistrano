@@ -110,7 +110,7 @@ Steps run after the symlink flip (they operate on the live `current` release):
 |---|---|---|
 | `app_restart_pm2` | bool | Restarts a PM2 process named by `app_pm2_script_name`. |
 | `app_reset_opcache` | bool | Resets opcache via `cachetool`. Variant is chosen by presence of `app_fcgi_connection` or `app_cachetool_config`, otherwise CLI. |
-| `app_restart_phpfpm` | bool | Reloads php-fpm through systemctl (unit name via `app_phpfpm_service_name`, default `php74-php-fpm`). |
+| `app_restart_phpfpm` | bool | Reloads php-fpm through systemctl (unit name via `app_phpfpm_service_name`, default `php74-php-fpm`). With `app_phpfpm_test_command` set (for example `"php-fpm -t"`; empty by default), runs that command through `sudo` first and stops the deploy before the reload if it fails. With `app_phpfpm_reload_wait` above 0 (seconds; 0 by default), waits that long after the reload and fails unless the unit is still active. Both are off by default. |
 | `app_optimize_post` | bool | Warms `view:cache`. |
 | `app_deploy_supervisor_horizon_config` | bool | Renders and installs the Horizon Supervisor config. Escalates unless `app_become_on_supervisor_config` is false. |
 | `app_deploy_supervisor_reverb_config` | bool | Renders and installs the Reverb Supervisor config. Escalates unless `app_become_on_supervisor_config` is false. |
@@ -247,6 +247,12 @@ for the DNS step.
 * `app_phpfpm_service_name` defaults to `php74-php-fpm`, the unit `restart_phpfpm.yml`
   reloaded before the name became configurable. Set it to your server's unit (for example
   `php-fpm` or `php8.4-fpm`).
+* `systemctl reload` of php-fpm only sends a signal, so it succeeds even when the master then
+  re-executes on a configuration it refuses and dies, up to `process_control_timeout` later,
+  with the deploy already green. `app_phpfpm_test_command` catches a refused configuration
+  before the reload, and `app_phpfpm_reload_wait` (set it to `process_control_timeout` plus a
+  few seconds) catches a master that died after it. Quote the command in an INI inventory
+  (`app_phpfpm_test_command="php-fpm -t"`): on a host line the parser refuses it unquoted.
 * The automatic rollback on failure is present but commented out in `on_failure.yml`.
 
 ## License

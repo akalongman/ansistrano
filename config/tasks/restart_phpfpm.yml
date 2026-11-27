@@ -1,7 +1,31 @@
 ---
 
+- name: "APP | Test the php-fpm configuration"
+  shell: "sudo {{ app_phpfpm_test_command }}"
+  changed_when: false
+  when: "app_phpfpm_test_command | default('') | length > 0"
+  tags:
+    - app
+    - post
+
 - name: "APP | Restart php-fpm"
   shell: "sudo systemctl reload {{ app_phpfpm_service_name | default('php74-php-fpm') }}"
+  tags:
+    - app
+    - post
+
+- name: "APP | Wait for the php-fpm reload to finish"
+  wait_for:
+    timeout: "{{ app_phpfpm_reload_wait | int }}"
+  when: "app_phpfpm_reload_wait | default(0) | int > 0"
+  tags:
+    - app
+    - post
+
+- name: "APP | Check php-fpm is active after the reload"
+  shell: "systemctl is-active {{ app_phpfpm_service_name | default('php74-php-fpm') }}"
+  changed_when: false
+  when: "app_phpfpm_reload_wait | default(0) | int > 0"
   tags:
     - app
     - post
