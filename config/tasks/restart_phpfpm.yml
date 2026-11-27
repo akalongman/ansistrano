@@ -3,7 +3,7 @@
 - name: "APP | Test the php-fpm configuration"
   shell: "sudo {{ app_phpfpm_test_command }}"
   changed_when: false
-  when: "app_phpfpm_test_command | default('') | length > 0"
+  when: "app_phpfpm_test_command | default('', true) | length > 0"
   tags:
     - app
     - post
