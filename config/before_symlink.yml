@@ -1,4 +1,7 @@
 ---
+- include_tasks: "{{ playbook_dir }}/config/tasks/test_phpfpm.yml"
+  when: "app_restart_phpfpm is defined and app_restart_phpfpm|bool == true"
+
 - include_tasks: "{{ playbook_dir }}/config/tasks/set_writeable_permissions.yml"
   when: "app_set_writeable_permissions is defined and app_set_writeable_permissions|bool == true"
 

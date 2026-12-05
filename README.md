@@ -110,7 +110,7 @@ Steps run after the symlink flip (they operate on the live `current` release):
 |---|---|---|
 | `app_restart_pm2` | bool | Restarts a PM2 process named by `app_pm2_script_name`. |
 | `app_reset_opcache` | bool | Resets opcache via `cachetool`. Variant is chosen by presence of `app_fcgi_connection` or `app_cachetool_config`, otherwise CLI. |
-| `app_restart_phpfpm` | bool | Reloads php-fpm through systemctl (unit name via `app_phpfpm_service_name`, default `php74-php-fpm`). With `app_phpfpm_test_command` set (for example `"php-fpm -t"`; empty by default), runs that command through `sudo` first and stops the deploy before the reload if it fails. With `app_phpfpm_reload_wait` above 0 (seconds; 0 by default), waits that long after the reload and fails unless the unit is still active. Both are off by default. |
+| `app_restart_phpfpm` | bool | Reloads php-fpm through systemctl (unit name via `app_phpfpm_service_name`, default `php74-php-fpm`) and guards the reload. Before the symlink flip it runs `app_phpfpm_test_command` (default `php-fpm -t`) through `sudo -n` and stops the deploy if php-fpm refuses its configuration. After the reload it waits `app_phpfpm_reload_wait` seconds (default 15) and fails unless the unit is still active. An empty command switches the test off, a wait of 0 switches the wait and the check off (see Notes). |
 | `app_optimize_post` | bool | Warms `view:cache`. |
 | `app_deploy_supervisor_horizon_config` | bool | Renders and installs the Horizon Supervisor config. Escalates unless `app_become_on_supervisor_config` is false. |
 | `app_deploy_supervisor_reverb_config` | bool | Renders and installs the Reverb Supervisor config. Escalates unless `app_become_on_supervisor_config` is false. |
@@ -214,7 +214,7 @@ step only runs when its toggle is set.
 |---|---|---|
 | `before_setup.yml` | before the release directory exists | Dynamic infrastructure (DNS, folders, mounts, nginx). |
 | `before_update_code.yml` | before code is synced | Sync storage content. |
-| `before_symlink.yml` | new release built, not yet live | Permissions, cache warm, self-diagnosis, Doctrine. |
+| `before_symlink.yml` | new release built, not yet live | php-fpm configuration test, permissions, cache warm, self-diagnosis, Doctrine. |
 | `after_symlink.yml` | new release is now live | opcache reset, service restarts, cron, Slack. |
 | `after_cleanup.yml` | after old releases are pruned | Copyright notice. |
 | `on_failure.yml` | any task fails | Slack failure notification. |
@@ -249,10 +249,21 @@ for the DNS step.
   `php-fpm` or `php8.4-fpm`).
 * `systemctl reload` of php-fpm only sends a signal, so it succeeds even when the master then
   re-executes on a configuration it refuses and dies, up to `process_control_timeout` later,
-  with the deploy already green. `app_phpfpm_test_command` catches a refused configuration
-  before the reload, and `app_phpfpm_reload_wait` (set it to `process_control_timeout` plus a
-  few seconds) catches a master that died after it. Quote the command in an INI inventory
-  (`app_phpfpm_test_command="php-fpm -t"`): on a host line the parser refuses it unquoted.
+  with the deploy already green. Since 3.11.0 every reload is guarded, with no settings needed:
+  * The test (`app_phpfpm_test_command`, default `php-fpm -t`) runs before the symlink flip.
+    Exit 78, php-fpm's own refusal of its configuration, stops the deploy with the old
+    release still live.
+  * When the default command cannot run on a server (the program is not on sudo's path, or
+    sudo refuses it), the test is skipped with a message and the deploy continues. Set the
+    command to your server's program (for example `"php-fpm8.4 -t"`) to get the test there.
+    A command you set yourself must exit 0.
+  * After the reload the wrapper waits `app_phpfpm_reload_wait` seconds (default 15; set it
+    to `process_control_timeout` plus a few seconds) and fails unless the unit is still
+    active. Each deploy that reloads php-fpm takes that much longer.
+  * To switch the guard off, set `app_phpfpm_test_command=""` (no test) and
+    `app_phpfpm_reload_wait=0` (no wait, no check).
+  * Quote the command in an INI inventory (`app_phpfpm_test_command="php-fpm -t"`): on a
+    host line the parser refuses it unquoted.
 * The automatic rollback on failure is present but commented out in `on_failure.yml`.
 
 ## License

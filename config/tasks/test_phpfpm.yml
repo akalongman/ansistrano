@@ -1,0 +1,31 @@
+---
+
+# Runs before the release switch, so a refused configuration stops the deploy with the old
+# release still live. Exit 78 is php-fpm's own refusal of its configuration. Any other failure
+# of the default command means the test could not run on this server (program not on sudo's
+# path, sudo refused), and the deploy continues; a command the project set itself must succeed.
+- name: "APP | Test the php-fpm configuration"
+  shell: "sudo -n {{ app_phpfpm_test_command | default('php-fpm -t') }}"
+  register: app_phpfpm_test
+  changed_when: false
+  failed_when: >-
+    app_phpfpm_test.rc == 78
+    or (app_phpfpm_test_command is defined and app_phpfpm_test.rc != 0)
+  when: "app_phpfpm_test_command | default('php-fpm -t') | default('', true) | length > 0"
+  tags:
+    - app
+    - pre
+
+- name: "APP | Report a php-fpm configuration test that could not run"
+  debug:
+    msg:
+      - >-
+        The php-fpm configuration test could not run (exit {{ app_phpfpm_test.rc }}) and was
+        skipped: {{ app_phpfpm_test.stderr | default('') }}
+      - >-
+        Set app_phpfpm_test_command to this server's program, or to an empty string to
+        switch the test off.
+  when: "app_phpfpm_test.rc is defined and app_phpfpm_test.rc not in [0, 78]"
+  tags:
+    - app
+    - pre

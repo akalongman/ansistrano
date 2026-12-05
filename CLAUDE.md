@@ -54,7 +54,7 @@ files from `config/tasks/`.
 |---|---|---|
 | `before_setup.yml` | before the release dir exists | dynamic infra (DNS, folders, mounts, nginx) |
 | `before_update_code.yml` | before code sync | sync storage content |
-| `before_symlink.yml` | new release built, not yet live | permissions, cache warm (`optimize_pre`), self-diagnosis, doctrine |
+| `before_symlink.yml` | new release built, not yet live | php-fpm configuration test (`test_phpfpm.yml`, the guard of the later reload), permissions, cache warm (`optimize_pre`), self-diagnosis, doctrine |
 | `after_symlink.yml` | new release is now live | opcache reset, restart php-fpm/queue/horizon/supervisor, cron, Slack |
 | `after_cleanup.yml` | after old releases pruned | copyright notice |
 | `on_failure.yml` | any task fails | Slack danger notification (rollback include is present but commented out) |
