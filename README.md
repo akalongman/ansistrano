@@ -15,7 +15,7 @@ one toggled per server group by a simple variable.
 
 * Ansible on the control machine (the machine that runs the deploy), ansible-core 2.16 or newer
   for the pinned roles.
-* The two Galaxy roles listed in `requirements.yml` (`ansistrano.deploy` 4.6.0,
+* The two Galaxy roles listed in `requirements.yml` (`ansistrano.deploy` 4.6.2,
   `ansistrano.rollback` 4.1.0). `ansible-galaxy install -r` leaves an older installed role in
   place; add `--force` to move a machine to the pinned versions. Deploys also work with
   `ansistrano.deploy` 3.10.0 and 3.14.0.

@@ -18,7 +18,7 @@ up three levels to the consuming project root, which is what gets deployed.
 
 ## Commands
 
-Roles are pinned in `requirements.yml` (deploy 4.6.0, rollback 4.1.0). Install them first.
+Roles are pinned in `requirements.yml` (deploy 4.6.2, rollback 4.1.0). Install them first.
 
 ```bash
 ansible-galaxy install -r requirements.yml            # install pinned roles

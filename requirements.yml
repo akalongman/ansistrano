@@ -1,5 +1,5 @@
 - src: ansistrano.deploy
-  version: 4.6.0
+  version: 4.6.2
 
 - src: ansistrano.rollback
   version: 4.1.0
