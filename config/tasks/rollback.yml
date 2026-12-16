@@ -7,8 +7,8 @@
 - name: APP | ROLLBACK | Remove not fully deployed release
   file:
     state: absent
-    path: "{{ ansistrano_release_path.stdout }}"
+    path: "{{ app_release_path }}"
   when: >
     (stat_current_link.stat.islnk is not defined)
     or
-    (ansistrano_release_path.stdout != stat_current_link.stat.lnk_source)
+    (app_release_path != stat_current_link.stat.lnk_source)

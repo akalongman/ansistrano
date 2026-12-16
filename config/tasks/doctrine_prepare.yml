@@ -3,7 +3,7 @@
 - name: "APP | Generate Doctrine Proxies"
   shell: "php artisan doctrine:generate:proxies --no-interaction"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   run_once: true
   tags:
     - app
@@ -12,7 +12,7 @@
 - name: "APP | Clear Doctrine Metadata Cache"
   shell: "php artisan doctrine:clear:metadata:cache --no-interaction"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   run_once: true
   tags:
     - app

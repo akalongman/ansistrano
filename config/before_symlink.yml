@@ -22,3 +22,37 @@
 
 - include_tasks: "{{ playbook_dir }}/config/tasks/doctrine_update.yml"
   when: "app_doctrine_update is defined and app_doctrine_update|bool == true"
+
+# ansible-core 2.16 ignores any_errors_fatal inside the role's block/rescue (role 4.1.0 and newer),
+# so a server whose build failed would not stop the others from switching. These two steps do.
+- name: "APP | Record that this server built the release"
+  set_fact:
+    app_release_built: "{{ ansistrano_release_version }}"
+  tags:
+    - app
+    - pre
+
+- name: "APP | Check that every server built the release"
+  fail:
+    msg: "Not switching to {{ ansistrano_release_version }}: the build did not finish on {{ app_unbuilt_hosts | join(', ') }}"
+  vars:
+    app_unbuilt_hosts: >-
+      {{ ansible_play_hosts_all | reject('in', ansible_play_hosts_all | map('extract', hostvars)
+         | selectattr('app_release_built', 'defined')
+         | selectattr('app_release_built', 'equalto', ansistrano_release_version)
+         | map(attribute='inventory_hostname') | list) | list }}
+  when: app_unbuilt_hosts | length > 0
+  tags:
+    - app
+    - pre
+
+# Keep this step last. Since 4.1.0 the role's rescue deletes the new release unless this flag is
+# set, and the role sets it only after the switch. With any_errors_fatal, a switch that fails on
+# one host sends every host to that rescue, and the hosts that did switch would lose their live
+# release. Set here, the flag still lets the role clean up after a failed build step.
+- name: "APP | Keep the new release if the switch fails"
+  set_fact:
+    ansistrano_release_activated: true
+  tags:
+    - app
+    - pre

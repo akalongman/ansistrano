@@ -13,9 +13,12 @@ one toggled per server group by a simple variable.
 
 ## Requirements
 
-* Ansible on the control machine (the machine that runs the deploy).
-* The two Galaxy roles listed in `requirements.yml` (`ansistrano.deploy` 3.14.0,
-  `ansistrano.rollback` 3.1.0).
+* Ansible on the control machine (the machine that runs the deploy), ansible-core 2.16 or newer
+  for the pinned roles.
+* The two Galaxy roles listed in `requirements.yml` (`ansistrano.deploy` 4.6.0,
+  `ansistrano.rollback` 4.1.0). `ansible-galaxy install -r` leaves an older installed role in
+  place; add `--force` to move a machine to the pinned versions. Deploys also work with
+  `ansistrano.deploy` 3.10.0 and 3.14.0.
 * The `ansible.posix` collection, which ships with the full `ansible` package (on bare
   `ansible-core`, run `ansible-galaxy collection install ansible.posix`). `deploy.yml`
   needs it even when `ansistrano_deploy_via` is not `rsync`, because its play sets module
@@ -264,6 +267,17 @@ for the DNS step.
     `app_phpfpm_reload_wait=0` (no wait, no check).
   * Quote the command in an INI inventory (`app_phpfpm_test_command="php-fpm -t"`): on a
     host line the parser refuses it unquoted.
+* With `ansistrano.deploy` 4.1.0 or newer, a deploy that fails before the symlink flip removes
+  its unfinished release. If the flip itself fails on a host, the new release stays on disk on
+  every host, because the hosts that did flip are already serving it. To keep failed releases
+  for debugging, set `ansistrano_keep_failed_release: true` (role 4.5.0 or newer): they move to
+  `failed-releases/` under `app_deploy_to` and are never pruned.
+* No server flips its symlink until every server in the run has finished its build steps. The
+  wrapper checks this itself, because ansible-core 2.16 does not stop the other servers when
+  one fails inside `ansistrano.deploy` 4.1.0 or newer.
+* In your own hook or task files use `app_release_path` for the release being built. It works
+  with every supported role version, while `ansistrano_release_path.stdout` fails since role
+  4.4.0.
 * The automatic rollback on failure is present but commented out in `on_failure.yml`.
 
 ## License

@@ -18,11 +18,11 @@ up three levels to the consuming project root, which is what gets deployed.
 
 ## Commands
 
-Roles are pinned in `requirements.yml` (deploy 3.14.0, rollback 3.1.0). Install them first.
+Roles are pinned in `requirements.yml` (deploy 4.6.0, rollback 4.1.0). Install them first.
 
 ```bash
 ansible-galaxy install -r requirements.yml            # install pinned roles
-ansible-galaxy install --force ansistrano.deploy ansistrano.rollback   # per README, unpinned
+ansible-galaxy install --force -r requirements.yml    # replace older installed roles
 
 ansible-playbook -i example/hosts.ini deploy.yml      # deploy
 ansible-playbook -i example/hosts.ini rollback.yml    # roll back one release
@@ -105,7 +105,7 @@ from this repo. Do not try to add them here.
 ## Conventions and gotchas
 
 - **Release path vs current path.** Tasks that run before the symlink flip operate on
-  the release being built, addressed as `{{ ansistrano_release_path.stdout }}` (see
+  the release being built, addressed as `{{ app_release_path }}` (see
   `optimize_pre.yml`, `set_writeable_permissions.yml`). Tasks that run after the flip
   operate on the live release, addressed as `{{ app_current_path }}` (which is
   `{{ ansistrano_deploy_to }}/current`; see `optimize_post.yml`, `restart_horizon.yml`,

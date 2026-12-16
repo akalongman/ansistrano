@@ -3,7 +3,7 @@
 - name: "APP | Run Self-Diagnostic"
   shell: "php artisan self-diagnosis {{ app_environment }} --no-interaction"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   tags:
     - app
     - pre

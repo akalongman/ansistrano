@@ -9,6 +9,9 @@ ansistrano_keep_releases: 10
 app_task_name: "Deploy {{ app_project_name }}"
 app_root_path: "{{ ansistrano_deploy_from }}"
 app_current_path: "{{ ansistrano_deploy_to }}/{{ ansistrano_current_dir }}"
+# The release being built, defined from the code update on. ansistrano.deploy 4.4.0 turned
+# ansistrano_release_path from a command result into a plain string; this reads either form.
+app_release_path: "{{ ansistrano_release_path.stdout | default(ansistrano_release_path) }}"
 
 # ansistrano_shared_paths, app_writeable_paths and app_sync_storage_excludes are deliberately
 # not set here. This file loads through the play's vars_files, which outrank inventory group

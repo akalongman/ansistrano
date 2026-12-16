@@ -3,7 +3,7 @@
 - name: "APP | Recreate Config Cache"
   shell: "php artisan config:cache --no-interaction"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   tags:
     - app
     - pre
@@ -11,7 +11,7 @@
 - name: "APP | Recreate Routes Cache"
   shell: "php artisan route:cache --no-interaction"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   when: "app_cmd_cache_routes is not defined"
   tags:
     - app
@@ -20,7 +20,7 @@
 - name: "APP | Recreate Custom Routes Cache"
   shell: "{{ app_cmd_cache_routes }}"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   when: "app_cmd_cache_routes is defined"
   tags:
     - app
@@ -29,7 +29,7 @@
 - name: "APP | Recreate Event Cache"
   shell: "php artisan event:cache --no-interaction"
   args:
-    chdir: "{{ ansistrano_release_path.stdout }}"
+    chdir: "{{ app_release_path }}"
   tags:
     - app
     - pre
