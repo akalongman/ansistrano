@@ -135,8 +135,9 @@ Writing those files escalates to root by default, since the destination normally
 that touches that directory: the Horizon and Reverb configs, the deprecated
 `app_create_supervisor_config`, and the dynamic cleanup that removes the config again.
 
-The presence of a non-empty `app_slack_token` enables a success notification at the end
-of a deploy and a failure notification if any task fails.
+The presence of a non-empty `app_slack_token` enables a Slack notification after the symlink
+flip of a successful deploy. The wrapper sends nothing when a deploy fails: send that message
+from the CI job that runs the playbook, which also sees failures before Ansible starts.
 
 ### Keeping paths out of the storage sync
 
@@ -220,7 +221,6 @@ step only runs when its toggle is set.
 | `before_symlink.yml` | new release built, not yet live | php-fpm configuration test, permissions, cache warm, self-diagnosis, Doctrine. |
 | `after_symlink.yml` | new release is now live | opcache reset, service restarts, cron, Slack. |
 | `after_cleanup.yml` | after old releases are pruned | Copyright notice. |
-| `on_failure.yml` | any task fails | Slack failure notification. |
 
 ## Dynamic deployments
 
@@ -278,7 +278,6 @@ for the DNS step.
 * In your own hook or task files use `app_release_path` for the release being built. It works
   with every supported role version, while `ansistrano_release_path.stdout` fails since role
   4.4.0.
-* The automatic rollback on failure is present but commented out in `on_failure.yml`.
 
 ## License
 

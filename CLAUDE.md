@@ -57,7 +57,6 @@ files from `config/tasks/`.
 | `before_symlink.yml` | new release built, not yet live | php-fpm configuration test (`test_phpfpm.yml`, the guard of the later reload), permissions, cache warm (`optimize_pre`), self-diagnosis, doctrine |
 | `after_symlink.yml` | new release is now live | opcache reset, restart php-fpm/queue/horizon/supervisor, cron, Slack |
 | `after_cleanup.yml` | after old releases pruned | copyright notice |
-| `on_failure.yml` | any task fails | Slack danger notification (rollback include is present but commented out) |
 
 The top-level playbooks are `deploy.yml`, `rollback.yml`, and `cleanup.yml`.
 `deploy.yml` and `cleanup.yml` set `any_errors_fatal: true`, so any host failing
