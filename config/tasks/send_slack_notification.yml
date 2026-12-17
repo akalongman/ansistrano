@@ -8,7 +8,6 @@
     color: "{{ slack_color }}"
     parse: "{{ slack_parse | default('full') }}"
     link_names: "{{ slack_link_names | default(1) }}"
-    validate_certs: no
   run_once: true
   delegate_to: "localhost"
   ignore_errors: true
