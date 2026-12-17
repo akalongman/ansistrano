@@ -1,0 +1,33 @@
+---
+# Needs ansistrano.deploy 4.7.0, older roles ignore this hook. Every server records its own error
+# first, because the Slack task runs only once and may run for a server that did not fail itself.
+# Such a server was stopped by the role or, on ansible-core 2.16, by the check in before_symlink.yml.
+- name: "APP | Record why the deploy failed on this server"
+  set_fact:
+    app_failure_message: "{{ ansistrano_failure_message }}"
+  tags:
+    - app
+    - post
+
+# The Slack task stays in an included file. The role loads this hook at the start of every deploy,
+# and a module that is not installed would stop it, also for projects that do not use Slack.
+- include_tasks: "{{ playbook_dir }}/config/tasks/send_slack_notification.yml"
+  when: app_slack_token is defined and app_slack_token != ""
+  vars:
+    app_failed_servers: >-
+      {{ ansible_play_hosts_all | map('extract', hostvars)
+         | selectattr('app_failure_message', 'defined')
+         | rejectattr('app_failure_message', 'search',
+                      'aborted because it failed on another host|the build did not finish on')
+         | list }}
+    app_failure_text: "{{ app_failed_servers | map(attribute='app_failure_message') | unique | join('\n')
+      | default(app_failure_message, true) }}"
+    slack_msg: |-
+      *{{ app_task_name }} ({{ app_environment }}) failed{{ ' on ' if app_failed_servers else '' }}{{
+      app_failed_servers | map(attribute='inventory_hostname') | join(', ') }}*
+      ```{{ app_failure_text | truncate(1000, true) | replace('```', "'''")
+            | replace('&', '&amp;') | replace('<', '&lt;') | replace('>', '&gt;') }}```
+    slack_color: "danger"
+    # An error text can hold @here or a channel name, which must not notify anyone
+    slack_parse: "none"
+    slack_link_names: 0

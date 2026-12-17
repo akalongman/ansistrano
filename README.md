@@ -15,7 +15,7 @@ one toggled per server group by a simple variable.
 
 * Ansible on the control machine (the machine that runs the deploy), ansible-core 2.16 or newer
   for the pinned roles.
-* The two Galaxy roles listed in `requirements.yml` (`ansistrano.deploy` 4.6.2,
+* The two Galaxy roles listed in `requirements.yml` (`ansistrano.deploy` 4.7.0,
   `ansistrano.rollback` 4.1.0). `ansible-galaxy install -r` leaves an older installed role in
   place; add `--force` to move a machine to the pinned versions. Deploys also work with
   `ansistrano.deploy` 3.10.0 and 3.14.0.
@@ -23,6 +23,8 @@ one toggled per server group by a simple variable.
   `ansible-core`, run `ansible-galaxy collection install ansible.posix`). `deploy.yml`
   needs it even when `ansistrano_deploy_via` is not `rsync`, because its play sets module
   defaults for `ansible.posix.synchronize`.
+* The `community.general` collection when `app_slack_token` is set. It also ships with the full
+  `ansible` package.
 * SSH access from the control machine to your target servers.
 
 ## Installation
@@ -135,9 +137,22 @@ Writing those files escalates to root by default, since the destination normally
 that touches that directory: the Horizon and Reverb configs, the deprecated
 `app_create_supervisor_config`, and the dynamic cleanup that removes the config again.
 
-The presence of a non-empty `app_slack_token` enables a Slack notification after the symlink
-flip of a successful deploy. The wrapper sends nothing when a deploy fails: send that message
-from the CI job that runs the playbook, which also sees failures before Ansible starts.
+The presence of a non-empty `app_slack_token` enables the Slack notifications: a green message
+after the symlink flip of a successful deploy and, with `ansistrano.deploy` 4.7.0 or newer, one
+red message when a deploy fails. The red message names the servers that failed, the failed task
+and its error, cut at 1000 characters. Some things to know about it:
+
+* The error can hold whatever the failed task reported. Set `no_log: true` on your own tasks that
+  handle secrets, and the message says only that the output is hidden.
+* For a failed command the error is often just "non-zero return code". Read the deploy output for
+  the rest.
+* Nothing is sent when a server cannot be reached at the start of the deploy, or when the failure
+  comes before Ansible starts. On ansible-core 2.16 the same goes for a server that is lost in the
+  middle of a deploy. Send those from the CI job that runs the playbook.
+* A step that fails after the flip sends the red message although the new release is live,
+  possibly after the green one.
+* To switch the red message off, set `ansistrano_on_failure_tasks_file: empty.yml` in your
+  project vars file. To run your own tasks instead, set it to the path of your file.
 
 ### Keeping paths out of the storage sync
 
@@ -221,6 +236,7 @@ step only runs when its toggle is set.
 | `before_symlink.yml` | new release built, not yet live | php-fpm configuration test, permissions, cache warm, self-diagnosis, Doctrine. |
 | `after_symlink.yml` | new release is now live | opcache reset, service restarts, cron, Slack. |
 | `after_cleanup.yml` | after old releases are pruned | Copyright notice. |
+| `on_failure.yml` | when the deploy fails (role 4.7.0 or newer) | Slack failure message. |
 
 ## Dynamic deployments
 
